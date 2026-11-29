@@ -5,51 +5,63 @@ import (
 	"strings"
 )
 
-// ParseCORSOrigins splits a comma-separated CORS_ORIGINS value into trimmed origins.
-// Empty input yields a nil slice (no CORS headers).
+// ParseCORSOrigins splits a comma-separated list of exact origins.
+// Spaces around each origin are trimmed. Empty input returns nil.
 func ParseCORSOrigins(raw string) []string {
-	if strings.TrimSpace(raw) == "" {
-		return nil
-	}
 	parts := strings.Split(raw, ",")
-	out := make([]string, 0, len(parts))
+	origins := make([]string, 0, len(parts))
 	for _, part := range parts {
 		origin := strings.TrimSpace(part)
-		if origin != "" {
-			out = append(out, origin)
+		if origin == "" {
+			continue
 		}
+		origins = append(origins, origin)
 	}
-	if len(out) == 0 {
+	if len(origins) == 0 {
 		return nil
 	}
-	return out
+	return origins
 }
 
-// WithCORS wraps next with an allowlist of exact Origin values.
-// When origins is empty, requests pass through unchanged.
+// WithCORS returns next when origins is empty.
+// A listed Origin is reflected in Access-Control-Allow-Origin.
+// OPTIONS returns 204 and does not call next.
 func WithCORS(next http.Handler, origins []string) http.Handler {
-	if len(origins) == 0 {
-		return next
-	}
 	allowed := make(map[string]struct{}, len(origins))
 	for _, origin := range origins {
+		if origin == "" {
+			continue
+		}
 		allowed[origin] = struct{}{}
 	}
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		origin := r.Header.Get("Origin")
-		if _, ok := allowed[origin]; ok {
-			w.Header().Set("Access-Control-Allow-Origin", origin)
-			w.Header().Set("Vary", "Origin")
-			w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
-			reqHeaders := r.Header.Get("Access-Control-Request-Headers")
-			if reqHeaders != "" {
-				w.Header().Set("Access-Control-Allow-Headers", reqHeaders)
-			}
-		}
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+	if len(allowed) == 0 {
+		return next
+	}
+	return corsHandler{next: next, allowed: allowed}
+}
+
+type corsHandler struct {
+	next    http.Handler
+	allowed map[string]struct{}
+}
+
+func (h corsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	origin := r.Header.Get("Origin")
+	if _, ok := h.allowed[origin]; !ok {
+		h.next.ServeHTTP(w, r)
+		return
+	}
+	header := w.Header()
+	header.Set("Access-Control-Allow-Origin", origin)
+	header.Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+	header.Add("Vary", "Origin")
+	if requested := r.Header.Get("Access-Control-Request-Headers"); requested != "" {
+		header.Set("Access-Control-Allow-Headers", requested)
+		header.Add("Vary", "Access-Control-Request-Headers")
+	}
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	h.next.ServeHTTP(w, r)
 }
