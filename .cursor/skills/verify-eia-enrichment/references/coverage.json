@@ -4,7 +4,7 @@
     "migrations/sql/1_create_sites_and_reactors.up.sql"
   ],
   "functions": "writeEnrichment; enrich.sql; schema nullable timezone and location",
-  "property": "a committed EIA enrichment writes plant fields onto the site matched by name when they differ, and leaves timezone, location, and reactors unchanged",
+  "property": "a committed enrich.sql write sets plant fields on the named site when they differ, and leaves timezone, location, reactor presence, and design unchanged",
   "harm": "EIA enrich clears NRC-owned site fields or reactor design, or fails to apply plant data to the named site",
   "bound": "one site and one reactor. fill empty enrichment, replace prior enrichment, skip identical enrichment, miss unmatched name",
   "old": "longitude = incoming.longitude,\n    updated_at = current_timestamp",

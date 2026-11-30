@@ -22,9 +22,11 @@ A nonzero exit indicates a violated property, a surviving mutation, or source th
 
 Read `references/coverage.json` and `scripts/verify.py` before interpreting a result. Covered functions are main, exitCode, loadDotEnv, and run. Covered source paths and exact SHA-256 fingerprints are in the coverage record.
 
-Bounds are a missing `.env`, a blocking dotenv load error, and a successful load, each crossed with command success and command failure. A missing file continues to the command. A blocking load error exits 1 before the command. The checker exhaustively enumerates that finite abstraction. External operations are represented by outcomes. Model transitions are explained at the corresponding statements in the script. Database atomicity and transaction-scoped advisory locking are assumptions supplied by PostgreSQL. A commit error may represent either durable outcome.
+Bounds are a missing env file, a blocking dotenv load error, and a successful load, each crossed with command success and command failure. A missing file continues to the command. A blocking load error exits 1 before the command. `.env` and `.env.local` share that guard, so the checker keeps one blocking outcome and one continue outcome. The checker exhaustively enumerates that finite abstraction. External operations are represented by outcomes. Model transitions are explained at the corresponding statements in the script. Database atomicity and transaction-scoped advisory locking are assumptions supplied by PostgreSQL. A commit error may represent either durable outcome.
 
 The fingerprints in `references/coverage.json` identify the reviewed `cmd/reactorlog/main.go`. The finite abstraction passed and `check_go_mutation.py` caught a command-failure exit mutation, then passed again after restoration on 2026-11-28. The mutation and test selection are recorded in coverage.json. SQL mock checks establish the expected calls and ordering, while PostgreSQL semantics remain assumptions. Use `scripts/verify.py --mutation-test` for the faster model-only mutation check. The source-to-model correspondence remains manually reviewed.
+
+Reviewed again at `82fd088` on 2026-11-29. `loadDotEnv` loads `.env`, then `.env.local`. A missing file still continues. Any other load error still returns before `run`, and `exitCode` still returns 1. Added commands still return their errors through `run`. The exit model is unchanged and the fingerprint now matches that file.
 
 ## maintain
 

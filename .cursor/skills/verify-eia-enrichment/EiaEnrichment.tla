@@ -1,7 +1,10 @@
 ---- MODULE EiaEnrichment ----
 \* Which columns an EIA enrich writes, from enrich.sql.
 \* Updates the site matched by name with plant enrichment when the tuple
-\* differs. timezone, location, and reactors stay.
+\* differs. timezone and location stay.
+\* The reactor record is presence and design. enrich.sql does not update
+\* reactors. capacity.sql writes capacity_mw later in the same transaction
+\* and is not an action in this spec.
 \* name is the match key and is not in the SET list.
 \* address_line_2, phone, and email are also not written.
 \* state is written: both NRC import and EIA enrich set it.
@@ -128,9 +131,9 @@ Next ==
 
 Spec == Init /\ [][Next]_vars
 
-\* After commit, plant enrichment is applied on a name match when values
-\* differ, skipped when identical or unmatched, and timezone, location, and
-\* reactors equal the pre-enrich snapshot.
+\* After the enrich.sql outcome, plant enrichment is applied on a name match
+\* when values differ, skipped when identical or unmatched, and timezone,
+\* location, reactor presence, and design equal the pre-enrich snapshot.
 EnrichmentAppliesAndProtects ==
   phase # "committed" \/
   /\ site.timezone = snapshotSite.timezone
