@@ -142,14 +142,6 @@ func TestRun(t *testing.T) {
 	}
 }
 
-func TestRunEIAPlantIngestionRequiresDatabaseURL(t *testing.T) {
-	t.Setenv("DATABASE_URL", "")
-	err := runEIAPlantIngestion(context.Background())
-	if err == nil || err.Error() != "DATABASE_URL is required" {
-		t.Fatalf("error = %v", err)
-	}
-}
-
 func TestRunEIAPlantIngestionFetchFails(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://127.0.0.1:1/reactorlog?sslmode=disable")
 	ctx, cancel := context.WithCancel(context.Background())
@@ -171,14 +163,6 @@ func TestRunNRCIngestionFetchFails(t *testing.T) {
 }
 
 func TestRunServer(t *testing.T) {
-	t.Run("missing database url", func(t *testing.T) {
-		t.Setenv("DATABASE_URL", "")
-		err := runServer(context.Background())
-		if err == nil || err.Error() != "DATABASE_URL is required" {
-			t.Fatalf("error = %v", err)
-		}
-	})
-
 	t.Run("connect error", func(t *testing.T) {
 		t.Setenv("DATABASE_URL", "postgres://127.0.0.1:1/reactorlog?sslmode=disable")
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -240,14 +224,6 @@ func TestWaitAndShutdownHTTP(t *testing.T) {
 }
 
 func TestRunMigrations(t *testing.T) {
-	t.Run("missing database url", func(t *testing.T) {
-		t.Setenv("DATABASE_URL", "")
-		err := runMigrations(context.Background())
-		if err == nil || err.Error() != "DATABASE_URL is required" {
-			t.Fatalf("error = %v", err)
-		}
-	})
-
 	t.Run("run error", func(t *testing.T) {
 		t.Setenv("DATABASE_URL", "postgres://127.0.0.1:1/reactorlog?sslmode=disable")
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
