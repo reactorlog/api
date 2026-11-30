@@ -364,7 +364,7 @@ func parseFloatCell(row []string, i int, label string) (float64, error) {
 	if err != nil {
 		return 0, err
 	}
-	f, err := strconv.ParseFloat(value, 64)
+	f, err := strconv.ParseFloat(strings.ReplaceAll(value, ",", ""), 64)
 	if err != nil {
 		return 0, fmt.Errorf("invalid %s %q", label, value)
 	}
