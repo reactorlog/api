@@ -49,9 +49,18 @@ func (f *fakeStore) ListReactors(context.Context) ([]api.Reactor, error) {
 	return f.reactors, nil
 }
 
+func exampleSite(now time.Time, reactorCount int) api.Site {
+	site := api.Site{ReactorCount: reactorCount}
+	site.ID = "11111111-1111-1111-1111-111111111111"
+	site.Name = "Example"
+	site.CreatedAt = now
+	site.UpdatedAt = now
+	return site
+}
+
 func TestHandlerStatusMapping(t *testing.T) {
 	now := time.Date(2026, 11, 17, 12, 0, 0, 0, time.UTC)
-	site := api.Site{ID: "11111111-1111-1111-1111-111111111111", Name: "Example", CreatedAt: now, UpdatedAt: now}
+	site := exampleSite(now, 0)
 	detail := api.SiteDetail{Site: site, Reactors: []api.Reactor{}}
 
 	tests := []struct {
@@ -88,13 +97,7 @@ func TestHandlerStatusMapping(t *testing.T) {
 
 func TestHandlerJSONIncludesReactorCount(t *testing.T) {
 	now := time.Date(2026, 11, 17, 12, 0, 0, 0, time.UTC)
-	site := api.Site{
-		ID:           "11111111-1111-1111-1111-111111111111",
-		Name:         "Example",
-		ReactorCount: 0,
-		CreatedAt:    now,
-		UpdatedAt:    now,
-	}
+	site := exampleSite(now, 0)
 	listRec := httptest.NewRecorder()
 	api.NewMux(&fakeStore{sites: []api.Site{site}}).ServeHTTP(
 		listRec,

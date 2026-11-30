@@ -10,8 +10,8 @@
   "old": "writeError(w, http.StatusNotFound)",
   "new": "writeJSON(w, http.StatusOK, detail)",
   "sha256": {
-    "internal/api/handler.go": "6528645131b437c5d2850823f166c9e2505eb857e228c978fcf69dd8a35d5b39",
-    "internal/api/store.go": "4a04fe2d874e661e13bf54978e84130b2beacc3aec2372735b1b5c36dbf4be52"
+    "internal/api/handler.go": "71faf023afadfc693fe8343e76d35db414b744b84b02845baa8e459c15aa3f8e",
+    "internal/api/store.go": "3adad47d4711d83bb965e7af1e4952a158cdca41b91da788fe7e9531a6b46e63"
   },
   "test_package": "./internal/api",
   "test_name": "TestHandlerStatusMapping"
