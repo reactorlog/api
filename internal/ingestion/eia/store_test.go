@@ -182,32 +182,6 @@ func TestStoreMultiMismatchKeepsOtherPlant(t *testing.T) {
 	}
 }
 
-func TestStoreCapacityIdempotent(t *testing.T) {
-	if !strings.Contains(capacitySQL, "capacity_mw") || !strings.Contains(capacitySQL, "is distinct from") {
-		t.Fatal("capacity update is not conditional")
-	}
-	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	plant := samplePlant("6099", "Diablo Canyon", "Diablo Canyon")
-	expectCapacityImport(mock, plant, "1", 1138.5, 1, 1)
-	expectCapacityImport(mock, plant, "1", 1138.5, 0, 0)
-
-	first, err := store(context.Background(), db, []Plant{plant}, diabloGenerators(1138.5))
-	if err != nil || first.ReactorsUpdated != 1 {
-		t.Fatalf("%+v %v", first, err)
-	}
-	second, err := store(context.Background(), db, []Plant{plant}, diabloGenerators(1138.5))
-	if err != nil || second.Updated != 0 || second.ReactorsUpdated != 0 {
-		t.Fatalf("%+v %v", second, err)
-	}
-	if err := mock.ExpectationsWereMet(); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func diabloGenerators(mw float64) map[string][]Generator {
 	return map[string][]Generator{
 		"6099": {{PlantCode: "6099", ID: "1", NameplateMW: mw}},

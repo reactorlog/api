@@ -35,4 +35,4 @@ Replay the TLC path against `applyPending` and `runMigration`. If a step cannot 
 
 ## leaves out
 
-Whether `Up` and the migrations-table insert become visible together is `verify-migrations`. This model starts from a successful pass: it does not include a failed `Up`, a failed insert, or a failed commit. `Down` exists on `Migration` and `validateMigrationEntry` requires it. `Run` does not call it. Making `Down` succeed is out of this check.
+Whether `Up` and the migrations-table insert become visible together is `verify-migrations`. This model starts from a successful pass: it does not include a failed `Up`, a failed insert, or a failed commit. `Migration.Down` may be empty. `Run` calls `Up` only. A down script that succeeds is out of this check.
