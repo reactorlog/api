@@ -155,6 +155,72 @@ func TestPlantsFromTablesMissingGeneratorID(t *testing.T) {
 	}
 }
 
+func TestPlantsFromTablesTruncatedPlantCell(t *testing.T) {
+	genRows := [][]string{
+		{"Plant Code", "Generator ID", "Energy Source 1", "Nameplate Capacity (MW)"},
+		{"6099", "1", "NUC", "1138"},
+	}
+	cases := []struct {
+		name string
+		row  []string
+	}{
+		{name: "address", row: []string{"6099", "Diablo Canyon", "35.2", "-120.8"}},
+		{name: "city", row: []string{"6099", "Diablo Canyon", "35.2", "-120.8", "Avila Rd"}},
+		{name: "state", row: []string{"6099", "Diablo Canyon", "35.2", "-120.8", "Avila Rd", "Avila Beach"}},
+		{name: "zip", row: []string{"6099", "Diablo Canyon", "35.2", "-120.8", "Avila Rd", "Avila Beach", "CA"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			plantRows := [][]string{
+				{"Plant Code", "Plant Name", "Latitude", "Longitude", "Street Address", "City", "State", "Zip"},
+				tc.row,
+			}
+			plants, _, err := plantsFromTables(plantRows, genRows)
+			if err == nil {
+				t.Fatalf("truncated plant row stored blanks: %+v", plants)
+			}
+		})
+	}
+}
+
+func TestPlantsFromTablesTruncatedFuelCell(t *testing.T) {
+	plantRows := [][]string{
+		{"Plant Code", "Plant Name", "Street Address", "City", "State", "Zip", "Latitude", "Longitude"},
+		{"6099", "Diablo Canyon", "Avila Rd", "Avila Beach", "CA", "93424", "35.2", "-120.8"},
+	}
+	genRows := [][]string{
+		{"Plant Code", "Generator ID", "Nameplate Capacity (MW)", "Energy Source 1"},
+		{"6099", "1", "1138", "NUC"},
+		{"649", "1", "1100"},
+	}
+	plants, generators, err := plantsFromTables(plantRows, genRows)
+	if err == nil {
+		t.Fatalf("truncated fuel cell was skipped: plants=%+v generators=%+v", plants, generators)
+	}
+}
+
+func TestPlantsFromTablesEmptyOptionalCell(t *testing.T) {
+	plantRows := [][]string{
+		{"Plant Code", "Plant Name", "Street Address", "City", "State", "Zip", "Latitude", "Longitude"},
+		{"6099", "Diablo Canyon", "Avila Rd", "", "CA", "93424", "35.2", "-120.8"},
+	}
+	genRows := [][]string{
+		{"Plant Code", "Generator ID", "Energy Source 1", "Nameplate Capacity (MW)"},
+		{"6099", "1", "NUC", "1138"},
+	}
+	plants, _, err := plantsFromTables(plantRows, genRows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plants) != 1 {
+		t.Fatalf("%+v", plants)
+	}
+	got := plants[0]
+	if got.AddressLine1 != "Avila Rd" || got.City != "" || got.State != "CA" || got.Zip != "93424" {
+		t.Fatalf("%+v", got)
+	}
+}
+
 func TestNuclearGeneratorsNameplateThousandsComma(t *testing.T) {
 	genRows := [][]string{
 		{"Plant Code", "Generator ID", "Energy Source 1", "Nameplate Capacity (MW)"},
