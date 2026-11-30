@@ -182,10 +182,10 @@ func plantFromRow(row []string, cols plantCols, code string) (Plant, error) {
 	if err != nil {
 		return Plant{}, err
 	}
-	address, _ := cell(row, cols.address)
-	city, _ := cell(row, cols.city)
-	state, _ := cell(row, cols.state)
-	zip, _ := cell(row, cols.zip)
+	address, city, state, zip, err := plantTextCells(row, cols)
+	if err != nil {
+		return Plant{}, err
+	}
 	return Plant{
 		Code:         code,
 		Name:         name,
@@ -197,6 +197,26 @@ func plantFromRow(row []string, cols plantCols, code string) (Plant, error) {
 		Latitude:     lat,
 		Longitude:    lon,
 	}, nil
+}
+
+func plantTextCells(row []string, cols plantCols) (address, city, state, zip string, err error) {
+	address, err = cell(row, cols.address)
+	if err != nil {
+		return "", "", "", "", err
+	}
+	city, err = cell(row, cols.city)
+	if err != nil {
+		return "", "", "", "", err
+	}
+	state, err = cell(row, cols.state)
+	if err != nil {
+		return "", "", "", "", err
+	}
+	zip, err = cell(row, cols.zip)
+	if err != nil {
+		return "", "", "", "", err
+	}
+	return address, city, state, zip, nil
 }
 
 func parseCoords(row []string, cols plantCols) (float64, float64, error) {
@@ -274,7 +294,11 @@ func generatorFromRow(row []string, cols genCols) (Generator, bool, error) {
 	if !ok {
 		return Generator{}, false, nil
 	}
-	if !rowIsNUC(row, cols) {
+	nuc, err := rowIsNUC(row, cols)
+	if err != nil {
+		return Generator{}, false, err
+	}
+	if !nuc {
 		return Generator{}, false, nil
 	}
 	return nucGenerator(row, cols, code)
@@ -288,9 +312,12 @@ func generatorPlantCode(row []string, cols genCols) (string, bool) {
 	return normalizeCode(code), true
 }
 
-func rowIsNUC(row []string, cols genCols) bool {
-	fuel, _ := cell(row, cols.energy)
-	return strings.TrimSpace(fuel) == energyNUC
+func rowIsNUC(row []string, cols genCols) (bool, error) {
+	fuel, err := cell(row, cols.energy)
+	if err != nil {
+		return false, err
+	}
+	return strings.TrimSpace(fuel) == energyNUC, nil
 }
 
 func nucGenerator(row []string, cols genCols, code string) (Generator, bool, error) {

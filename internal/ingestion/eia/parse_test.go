@@ -156,17 +156,30 @@ func TestPlantsFromTablesMissingGeneratorID(t *testing.T) {
 }
 
 func TestPlantsFromTablesTruncatedPlantCell(t *testing.T) {
-	plantRows := [][]string{
-		{"Plant Code", "Plant Name", "Latitude", "Longitude", "Street Address", "City", "State", "Zip"},
-		{"6099", "Diablo Canyon", "35.2", "-120.8", "Avila Rd", "Avila Beach", "CA"},
-	}
 	genRows := [][]string{
 		{"Plant Code", "Generator ID", "Energy Source 1", "Nameplate Capacity (MW)"},
 		{"6099", "1", "NUC", "1138"},
 	}
-	plants, _, err := plantsFromTables(plantRows, genRows)
-	if err == nil {
-		t.Fatalf("truncated plant row stored blanks: %+v", plants)
+	cases := []struct {
+		name string
+		row  []string
+	}{
+		{name: "address", row: []string{"6099", "Diablo Canyon", "35.2", "-120.8"}},
+		{name: "city", row: []string{"6099", "Diablo Canyon", "35.2", "-120.8", "Avila Rd"}},
+		{name: "state", row: []string{"6099", "Diablo Canyon", "35.2", "-120.8", "Avila Rd", "Avila Beach"}},
+		{name: "zip", row: []string{"6099", "Diablo Canyon", "35.2", "-120.8", "Avila Rd", "Avila Beach", "CA"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			plantRows := [][]string{
+				{"Plant Code", "Plant Name", "Latitude", "Longitude", "Street Address", "City", "State", "Zip"},
+				tc.row,
+			}
+			plants, _, err := plantsFromTables(plantRows, genRows)
+			if err == nil {
+				t.Fatalf("truncated plant row stored blanks: %+v", plants)
+			}
+		})
 	}
 }
 
@@ -199,8 +212,12 @@ func TestPlantsFromTablesEmptyOptionalCell(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(plants) != 1 || plants[0].City != "" || plants[0].AddressLine1 != "Avila Rd" || plants[0].State != "CA" {
+	if len(plants) != 1 {
 		t.Fatalf("%+v", plants)
+	}
+	got := plants[0]
+	if got.AddressLine1 != "Avila Rd" || got.City != "" || got.State != "CA" || got.Zip != "93424" {
+		t.Fatalf("%+v", got)
 	}
 }
 
