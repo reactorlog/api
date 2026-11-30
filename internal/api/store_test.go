@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -137,6 +138,28 @@ func TestIsHex(t *testing.T) {
 	}
 	if isHex('g') || isHex('-') {
 		t.Fatal("isHex accepted non-hex")
+	}
+}
+
+func TestScanSiteOmitsUnknownReactorCount(t *testing.T) {
+	now := time.Date(2026, 11, 17, 12, 0, 0, 0, time.UTC)
+	site, err := scanSite(stubScanner{values: siteValues(now)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := json.Marshal(site)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(body, &raw); err != nil {
+		t.Fatal(err)
+	}
+	if raw["name"] != "Plant" {
+		t.Fatalf("scanSite JSON = %s", body)
+	}
+	if _, ok := raw["reactor_count"]; ok {
+		t.Fatalf("scanSite JSON = %s", body)
 	}
 }
 

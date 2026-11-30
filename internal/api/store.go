@@ -70,7 +70,7 @@ func (s *PostgresStore) SiteByID(ctx context.Context, id string) (SiteDetail, er
 }
 
 func (s *PostgresStore) siteDetail(ctx context.Context, id string) (SiteDetail, error) {
-	site, err := loadSite(s.db.QueryRow(ctx, getSiteSQL, id))
+	row, err := loadSite(s.db.QueryRow(ctx, getSiteSQL, id))
 	if err != nil {
 		return SiteDetail{}, err
 	}
@@ -78,8 +78,10 @@ func (s *PostgresStore) siteDetail(ctx context.Context, id string) (SiteDetail, 
 	if err != nil {
 		return SiteDetail{}, err
 	}
-	site.ReactorCount = len(reactors)
-	return SiteDetail{Site: site, Reactors: reactors}, nil
+	return SiteDetail{
+		Site:     Site{siteRow: row, ReactorCount: len(reactors)},
+		Reactors: reactors,
+	}, nil
 }
 
 func (s *PostgresStore) ListReactors(ctx context.Context) ([]Reactor, error) {
@@ -144,13 +146,13 @@ func finishReactors(rows rowIterator, reactors []Reactor, label string) ([]React
 	return reactors, nil
 }
 
-func loadSite(row siteScanner) (Site, error) {
+func loadSite(row siteScanner) (siteRow, error) {
 	site, err := scanSite(row)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Site{}, ErrNotFound
+		return siteRow{}, ErrNotFound
 	}
 	if err != nil {
-		return Site{}, fmt.Errorf("get site: %w", err)
+		return siteRow{}, fmt.Errorf("get site: %w", err)
 	}
 	return site, nil
 }
@@ -186,8 +188,8 @@ func scanListSite(row siteScanner) (Site, error) {
 	return site, nil
 }
 
-func scanSite(row siteScanner) (Site, error) {
-	var site Site
+func scanSite(row siteScanner) (siteRow, error) {
+	var site siteRow
 	err := row.Scan(
 		&site.ID,
 		&site.EIAPlantCode,
@@ -207,7 +209,7 @@ func scanSite(row siteScanner) (Site, error) {
 		&site.UpdatedAt,
 	)
 	if err != nil {
-		return Site{}, err
+		return siteRow{}, err
 	}
 	return site, nil
 }

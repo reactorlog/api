@@ -2,8 +2,8 @@ package api
 
 import "time"
 
-// Site is a plant site as returned by the read API.
-type Site struct {
+// siteRow is the site columns selected by get_site.sql. That query does not know the reactor count.
+type siteRow struct {
 	ID           string    `json:"id"`
 	EIAPlantCode *string   `json:"eia_plant_code"`
 	Name         string    `json:"name"`
@@ -20,7 +20,14 @@ type Site struct {
 	Email        *string   `json:"email"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
-	ReactorCount int       `json:"reactor_count"`
+}
+
+// Site is a plant site as returned by the read API.
+type Site struct {
+	siteRow
+	// ReactorCount is how many reactors belong to the site. Zero means none.
+	// List reads the count from SQL. Detail sets it to the length of Reactors.
+	ReactorCount int `json:"reactor_count"`
 }
 
 // Reactor is a reactor unit as returned by the read API.
