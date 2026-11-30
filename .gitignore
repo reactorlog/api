@@ -7,6 +7,9 @@
 *.dll
 *.so
 *.dylib
+# Root builds only. An unanchored reactorlog pattern would ignore cmd/reactorlog.
+/server
+/reactorlog
 
 # Test binary, built with `go test -c`
 *.test
