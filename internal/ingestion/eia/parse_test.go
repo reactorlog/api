@@ -154,3 +154,18 @@ func TestPlantsFromTablesMissingGeneratorID(t *testing.T) {
 		t.Fatal("expected missing generator id")
 	}
 }
+
+func TestNuclearGeneratorsNameplateThousandsComma(t *testing.T) {
+	genRows := [][]string{
+		{"Plant Code", "Generator ID", "Energy Source 1", "Nameplate Capacity (MW)"},
+		{"6099", "1", "NUC", "1,281.0"},
+	}
+	generators, err := nuclearGenerators(genRows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := generators["6099"]
+	if len(got) != 1 || got[0].NameplateMW != 1281.0 {
+		t.Fatalf("nameplate %+v", got)
+	}
+}
