@@ -112,12 +112,20 @@ must match or the command fails. Extra EIA plants are logged and skipped.
 Run it after `ingest-nrc`.
 
 The same command writes each reactor's `capacity_mw` from Nameplate Capacity (MW)
-on the operable sheet, for rows whose Energy Source 1 is NUC. After a site matches
-a plant, that site's reactor `unit_number` values must be the same set as the
-plant's Generator IDs. The import fails when a unit has no generator, a generator
-has no unit, or either id is repeated. The update runs in the site enrichment transaction and changes
-`capacity_mw` only when the stored value differs. `ingest-nrc` does not write
-`capacity_mw`.
+on the operable sheet, for rows whose Energy Source 1 is NUC. Capacity is chosen
+per plant after the site matches.
+
+Equal `unit_number` and Generator ID sets pair by ID. One reactor and one
+generator pair even when the IDs differ, and the stored unit number stays the
+NRC value. An unnumbered NRC unit is stored as unit 1, so a plant such as
+Columbia Generating Station still receives its generator's nameplate when that
+generator ID is not 1.
+
+Any other ID disagreement writes no `capacity_mw` for that plant. The same
+transaction writes site enrichment for every matched plant, and capacity for
+every plant whose IDs aligned. Duplicate unit numbers or generator IDs fail
+the import. A capacity row changes only when the stored value differs.
+`ingest-nrc` does not write `capacity_mw`.
 
 ## tests
 

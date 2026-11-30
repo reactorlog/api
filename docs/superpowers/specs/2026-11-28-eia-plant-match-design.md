@@ -72,7 +72,7 @@ Against EIA-860 2025 and the current NRC-imported sites after soft match and ali
 
 The operable sheet supplies Generator ID and Nameplate Capacity (MW) for Energy Source 1 `NUC`. Generators stay in an index keyed by plant code. `Plant` does not carry them, so plant matching is unchanged.
 
-After a site matches a plant, the site's `unit_number` set must equal that plant's Generator ID set. The capacity update is in the same transaction as site enrichment. A row changes only when `capacity_mw` differs from the stored value.
+After a site matches a plant, equal `unit_number` and Generator ID sets pair by ID. One reactor and one generator pair even when the IDs differ, and the row keeps the NRC unit number. Any other disagreement skips `capacity_mw` for that plant only. The capacity update stays in the same transaction as site enrichment. A row changes only when `capacity_mw` differs from the stored value.
 
 Details are in `docs/superpowers/specs/2026-11-28-reactor-capacity-mw-design.md`.
 
