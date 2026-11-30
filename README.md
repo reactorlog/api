@@ -58,6 +58,8 @@ fly deploy --ha=false
 
 `fly.toml` checks `GET /live` (no DB ping). Do not probe `/health` on a short interval. GitHub Actions workflows: `migrate.yml`, `ingest.yml`, `deploy.yml` (secrets: `DATABASE_URL`, optional `DATABASE_URL_UNPOOLED`, `FLY_API_TOKEN`).
 
+Set `CORS_ORIGINS` when a browser on another origin calls this API. Use a comma-separated list of exact origins, such as `https://www.reactorlog.com`. The server copies a matching `Origin` into `Access-Control-Allow-Origin`, allows `GET` and `OPTIONS`, and answers `OPTIONS` with status 204. Leave `CORS_ORIGINS` empty to send no CORS headers. `fly.toml` sets `https://www.reactorlog.com` for the Fly app. Browser calls use `/api/*` on that host.
+
 once postgres is ready:
 
 ```sh
