@@ -26,8 +26,8 @@ func Import(ctx context.Context, db *sql.DB) (int, error) {
 }
 
 func store(ctx context.Context, db *sql.DB, reactors []Reactor) (int, error) {
-	if len(reactors) == 0 {
-		return 0, nil
+	if err := validateBatch(reactors); err != nil {
+		return 0, err
 	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
@@ -41,6 +41,20 @@ func store(ctx context.Context, db *sql.DB, reactors []Reactor) (int, error) {
 		return 0, fmt.Errorf("commit NRC import: %w", err)
 	}
 	return len(reactors), nil
+}
+
+func validateBatch(reactors []Reactor) error {
+	if len(reactors) == 0 {
+		return fmt.Errorf("NRC reactor batch is empty")
+	}
+	seen := make(map[string]bool, len(reactors))
+	for _, reactor := range reactors {
+		if seen[reactor.DocketNumber] {
+			return fmt.Errorf("duplicate NRC docket %s", reactor.DocketNumber)
+		}
+		seen[reactor.DocketNumber] = true
+	}
+	return nil
 }
 
 func writeImport(ctx context.Context, tx *sql.Tx, reactors []Reactor) error {
