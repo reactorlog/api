@@ -9,7 +9,7 @@
   "old": "if err := run(ctx, args); err != nil {\n\t\tfmt.Fprintln(os.Stderr, err)\n\t\treturn 1",
   "new": "if err := run(ctx, args); err != nil {\n\t\tfmt.Fprintln(os.Stderr, err)\n\t\treturn 0",
   "sha256": {
-    "cmd/reactorlog/main.go": "259a432e085bd642d896ffbedc398f7491d3429013cb001313e0f46a205b7092"
+    "cmd/reactorlog/main.go": "f51a4546247bea56dc008ea88e7e2c6256875fe7b0afa28d8845ef3bbcef0693"
   },
   "test_package": "./cmd/reactorlog",
   "test_name": "TestExitCode"

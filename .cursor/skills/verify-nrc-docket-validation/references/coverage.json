@@ -9,7 +9,7 @@
   "old": "seen[record.DocketNumber] = true",
   "new": "/* docket registration removed */",
   "sha256": {
-    "internal/ingestion/nrc/nrc.go": "f32f03c078f48af32c3245d8b7916a5143b7d6542a40945ad1b3b27b175ce936"
+    "internal/ingestion/nrc/nrc.go": "d25fc1e5588ada786387624f9c664c4f2e4b7ed7793698d2a31ed724d586473a"
   },
   "test_package": "./internal/ingestion/nrc",
   "test_name": "TestParseRejectsInvalidSource"
