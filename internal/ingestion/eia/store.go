@@ -217,7 +217,6 @@ func enrichArgs(matched []MatchedPlant) []any {
 	code := make(textArray, len(matched))
 	address := make(textArray, len(matched))
 	city := make(textArray, len(matched))
-	state := make(textArray, len(matched))
 	zip := make(textArray, len(matched))
 	lat := make(floatArray, len(matched))
 	lon := make(floatArray, len(matched))
@@ -226,12 +225,11 @@ func enrichArgs(matched []MatchedPlant) []any {
 		code[i] = m.Plant.Code
 		address[i] = m.Plant.AddressLine1
 		city[i] = m.Plant.City
-		state[i] = m.Plant.State
 		zip[i] = m.Plant.Zip
 		lat[i] = m.Plant.Latitude
 		lon[i] = m.Plant.Longitude
 	}
-	return []any{site, code, address, city, state, zip, lat, lon}
+	return []any{site, code, address, city, zip, lat, lon}
 }
 
 type textArray []string

@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -186,4 +188,87 @@ func TestMultiUnitMismatchDoesNotRollBack(t *testing.T) {
 	if filled != 0 {
 		t.Fatalf("vogtle capacity rows=%d", filled)
 	}
+}
+
+func TestStateDoesNotFlipAcrossNRCAndEIA(t *testing.T) {
+	db := testDatabase(t)
+	ctx := context.Background()
+	importNRC(t, ctx, db, "AR", "Here")
+	plant := disagreeingPlant("")
+	runEIA(t, ctx, db, plant, 1)
+	assertSite(t, ctx, db, "AR", "Avila Beach", "Here")
+	plant.State = "TX"
+	runEIA(t, ctx, db, plant, 0)
+	assertSite(t, ctx, db, "AR", "Avila Beach", "Here")
+	importNRC(t, ctx, db, "LA", "Here")
+	assertSite(t, ctx, db, "LA", "Avila Beach", "Here")
+	plant.State = ""
+	runEIA(t, ctx, db, plant, 0)
+	assertSite(t, ctx, db, "LA", "Avila Beach", "Here")
+}
+
+func importNRC(t *testing.T, ctx context.Context, db *sql.DB, state, location string) {
+	t.Helper()
+	script, err := os.ReadFile(nrcImportPath(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.ExecContext(ctx, string(script), nrcArgs(state, location)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func nrcImportPath(t *testing.T) string {
+	t.Helper()
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("nrc import path")
+	}
+	return filepath.Join(filepath.Dir(file), "..", "nrc", "sql", "import.sql")
+}
+
+func nrcArgs(state, location string) []any {
+	return []any{
+		textArray{"Diablo Canyon 1"},
+		textArray{"1"},
+		textArray{"05000323"},
+		textArray{"PWR"},
+		textArray{"Diablo Canyon"},
+		textArray{location},
+		textArray{state},
+	}
+}
+
+func disagreeingPlant(state string) Plant {
+	plant := samplePlant("6099", "Diablo Canyon", "Diablo Canyon")
+	plant.State = state
+	plant.City = "Avila Beach"
+	return plant
+}
+
+func runEIA(t *testing.T, ctx context.Context, db *sql.DB, plant Plant, updated int) {
+	t.Helper()
+	result, err := store(ctx, db, []Plant{plant}, diabloGenerators(1138.5))
+	if err != nil || result.Updated != updated {
+		t.Fatalf("%+v %v", result, err)
+	}
+}
+
+func assertSite(t *testing.T, ctx context.Context, db *sql.DB, state, city, location string) {
+	t.Helper()
+	gotState, gotCity, gotLocation := readSite(t, ctx, db)
+	if gotState != state || gotCity != city || gotLocation != location {
+		t.Fatalf("state=%q city=%q location=%q", gotState, gotCity, gotLocation)
+	}
+}
+
+func readSite(t *testing.T, ctx context.Context, db *sql.DB) (string, string, string) {
+	t.Helper()
+	var state, city, location string
+	err := db.QueryRowContext(ctx, `select state, city, location from sites`).Scan(&state, &city, &location)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return state, city, location
 }

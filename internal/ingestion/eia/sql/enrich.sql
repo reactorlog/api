@@ -8,15 +8,13 @@ with incoming as (
         $3::text[],
         $4::text[],
         $5::text[],
-        $6::text[],
-        $7::double precision[],
-        $8::double precision[]
+        $6::double precision[],
+        $7::double precision[]
     ) as incoming_row(
         site_name,
         eia_plant_code,
         address_line_1,
         city,
-        state,
         zip,
         latitude,
         longitude
@@ -27,7 +25,6 @@ set
     eia_plant_code = incoming.eia_plant_code,
     address_line_1 = incoming.address_line_1,
     city = incoming.city,
-    state = incoming.state,
     zip = incoming.zip,
     latitude = incoming.latitude,
     longitude = incoming.longitude,
@@ -38,7 +35,6 @@ where site.name = incoming.site_name
       site.eia_plant_code,
       site.address_line_1,
       site.city,
-      site.state,
       site.zip,
       site.latitude,
       site.longitude
@@ -46,7 +42,6 @@ where site.name = incoming.site_name
       incoming.eia_plant_code,
       incoming.address_line_1,
       incoming.city,
-      incoming.state,
       incoming.zip,
       incoming.latitude,
       incoming.longitude
