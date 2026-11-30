@@ -13,7 +13,6 @@ func TestVerificationEiaEnrichmentColumns(t *testing.T) {
 		"eia_plant_code",
 		"address_line_1",
 		"city",
-		"state",
 		"zip",
 		"latitude",
 		"longitude",
@@ -28,7 +27,7 @@ func TestVerificationEiaEnrichmentColumns(t *testing.T) {
 	if !strings.Contains(enrichSQL, "is distinct from") {
 		t.Fatal("enrich lacks is distinct from skip")
 	}
-	for _, word := range []string{"timezone", "location", "design", "phone", "email", "address_line_2", "capacity_mw"} {
+	for _, word := range []string{"timezone", "location", "state", "design", "phone", "email", "address_line_2", "capacity_mw"} {
 		if strings.Contains(enrichSQL, word) {
 			t.Fatalf("enrich writes protected or out-of-scope column %s", word)
 		}

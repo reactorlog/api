@@ -222,7 +222,7 @@ func expectCapacityImport(mock sqlmock.Sqlmock, plant Plant, unit string, mw flo
 		sqlmock.NewRows([]string{"name", "unit_number"}).AddRow(plant.Name, unit),
 	)
 	args := enrichArgs([]MatchedPlant{{SiteName: plant.Name, Plant: plant, Method: MatchExact}})
-	mock.ExpectExec(enrichSQL).WithArgs(args[0], args[1], args[2], args[3], args[4], args[5], args[6], args[7]).WillReturnResult(sqlmock.NewResult(0, enrichN))
+	mock.ExpectExec(enrichSQL).WithArgs(args[0], args[1], args[2], args[3], args[4], args[5], args[6]).WillReturnResult(sqlmock.NewResult(0, enrichN))
 	capArgs := capacityArgs([]capacityRow{{SiteName: plant.Name, UnitNumber: unit, CapacityMW: mw}})
 	mock.ExpectExec(capacitySQL).WithArgs(capArgs[0], capArgs[1], capArgs[2]).WillReturnResult(sqlmock.NewResult(0, capN))
 	mock.ExpectCommit()
