@@ -12,7 +12,7 @@
   "new": "select 1",
   "sha256": {
     "internal/ingestion/nrc/sql/advisory_lock.sql": "0cfe0300d1f48b6cd2d49d979b7698383f03eb155011b8984a8efd569aa9eb1d",
-    "internal/ingestion/nrc/store.go": "7b723530b6112d3060582fc9fbc54cc621510273145a2a7fb4298658ed59a601",
+    "internal/ingestion/nrc/store.go": "bfdfae917042a9756b2b1f58d4b1826aee2a1d19c66fd967a11a3f31cdddf112",
     "internal/ingestion/nrc/nrc.go": "d25fc1e5588ada786387624f9c664c4f2e4b7ed7793698d2a31ed724d586473a"
   },
   "test_package": "./internal/ingestion/nrc",

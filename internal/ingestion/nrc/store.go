@@ -3,10 +3,10 @@ package nrc
 import (
 	"context"
 	"database/sql"
-	"database/sql/driver"
 	_ "embed"
 	"fmt"
-	"strings"
+
+	"github.com/reactorlog/api/internal/ingestion/textarray"
 )
 
 //go:embed sql/advisory_lock.sql
@@ -69,13 +69,13 @@ func writeImport(ctx context.Context, tx *sql.Tx, reactors []Reactor) error {
 }
 
 func importArgs(reactors []Reactor) []any {
-	name := make(textArray, len(reactors))
-	unit := make(textArray, len(reactors))
-	docket := make(textArray, len(reactors))
-	kind := make(textArray, len(reactors))
-	site := make(textArray, len(reactors))
-	location := make(textArray, len(reactors))
-	state := make(textArray, len(reactors))
+	name := make(textarray.TextArray, len(reactors))
+	unit := make(textarray.TextArray, len(reactors))
+	docket := make(textarray.TextArray, len(reactors))
+	kind := make(textarray.TextArray, len(reactors))
+	site := make(textarray.TextArray, len(reactors))
+	location := make(textarray.TextArray, len(reactors))
+	state := make(textarray.TextArray, len(reactors))
 	for i, reactor := range reactors {
 		name[i] = reactor.Name
 		unit[i] = reactor.UnitNumber
@@ -86,32 +86,4 @@ func importArgs(reactors []Reactor) []any {
 		state[i] = reactor.State
 	}
 	return []any{name, unit, docket, kind, site, location, state}
-}
-
-// textArray is a Postgres text[] literal. database/sql accepts it because Value
-// returns text; the statement casts that text to text[].
-type textArray []string
-
-func (a textArray) Value() (driver.Value, error) {
-	var b strings.Builder
-	b.WriteByte('{')
-	for i, value := range a {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		writeQuoted(&b, value)
-	}
-	b.WriteByte('}')
-	return b.String(), nil
-}
-
-func writeQuoted(b *strings.Builder, value string) {
-	b.WriteByte('"')
-	for _, r := range value {
-		if r == '\\' || r == '"' {
-			b.WriteByte('\\')
-		}
-		b.WriteRune(r)
-	}
-	b.WriteByte('"')
 }

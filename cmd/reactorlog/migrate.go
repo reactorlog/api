@@ -2,13 +2,10 @@ package main
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"fmt"
 	"os"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/reactorlog/api/migrations"
 )
 
@@ -64,14 +61,9 @@ func databaseURLForMigrate() string {
 func runMigrations(ctx context.Context) error {
 	startedAt := time.Now()
 
-	databaseURL := databaseURLForMigrate()
-	if databaseURL == "" {
-		return errors.New("DATABASE_URL is required")
-	}
-
-	db, err := sql.Open("pgx", databaseURL)
+	db, err := openPostgres(databaseURLForMigrate())
 	if err != nil {
-		return fmt.Errorf("open database: %w", err)
+		return err
 	}
 	defer db.Close()
 

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"os"
 
@@ -10,13 +9,9 @@ import (
 )
 
 func runEIAPlantIngestion(ctx context.Context) error {
-	databaseURL := os.Getenv("DATABASE_URL")
-	if databaseURL == "" {
-		return fmt.Errorf("DATABASE_URL is required")
-	}
-	db, err := sql.Open("pgx", databaseURL)
+	db, err := openPostgres(os.Getenv("DATABASE_URL"))
 	if err != nil {
-		return fmt.Errorf("open database: %w", err)
+		return err
 	}
 	defer db.Close()
 

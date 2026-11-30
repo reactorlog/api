@@ -3,46 +3,14 @@ package eia
 import (
 	"context"
 	"database/sql"
-	"fmt"
-	"os"
 	"testing"
-	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/reactorlog/api/migrations"
+	"github.com/reactorlog/api/internal/dbtest"
 )
 
 func testDatabase(t *testing.T) *sql.DB {
 	t.Helper()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL is not set")
-	}
-	ctx := context.Background()
-	config, err := pgx.ParseConfig(url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	admin := sql.OpenDB(stdlib.GetConnector(*config))
-	schema := fmt.Sprintf("eia_capacity_test_%d", time.Now().UnixNano())
-	if _, err := admin.ExecContext(ctx, "create schema "+schema); err != nil {
-		admin.Close()
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if _, err := admin.ExecContext(context.Background(), "drop schema "+schema+" cascade"); err != nil {
-			t.Error(err)
-		}
-		admin.Close()
-	})
-	config.RuntimeParams["search_path"] = schema
-	db := sql.OpenDB(stdlib.GetConnector(*config))
-	t.Cleanup(func() { db.Close() })
-	if _, err := migrations.Run(ctx, db, migrations.All); err != nil {
-		t.Fatal(err)
-	}
-	return db
+	return dbtest.Open(t, "eia_capacity_test").DB
 }
 
 func insertDiablo(t *testing.T, db *sql.DB, unit string) {

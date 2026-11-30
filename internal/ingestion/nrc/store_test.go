@@ -50,17 +50,6 @@ func TestStoreCommitAndRollback(t *testing.T) {
 	}
 }
 
-func TestTextArrayValue(t *testing.T) {
-	value, err := textArray{`6 miles WNW of Russellville, AR`, `say "hello"`, `a\b`}.Value()
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := `{"6 miles WNW of Russellville, AR","say \"hello\"","a\\b"}`
-	if value != want {
-		t.Fatalf("value = %s", value)
-	}
-}
-
 func TestStoreEmpty(t *testing.T) {
 	for name, reactors := range map[string][]Reactor{
 		"nil":   nil,

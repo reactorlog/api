@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"sort"
 	"strings"
+
+	"github.com/reactorlog/api/internal/ingestion/textarray"
 )
 
 type reactorUnit struct {
@@ -163,7 +165,7 @@ func sortCapacityRows(rows []capacityRow) {
 }
 
 func listReactorUnits(ctx context.Context, tx *sql.Tx, sites []string) ([]reactorUnit, error) {
-	rows, err := tx.QueryContext(ctx, reactorsForSitesSQL, textArray(sites))
+	rows, err := tx.QueryContext(ctx, reactorsForSitesSQL, textarray.TextArray(sites))
 	if err != nil {
 		return nil, fmt.Errorf("list reactors for capacity: %w", err)
 	}
@@ -202,8 +204,8 @@ func writeCapacity(ctx context.Context, tx *sql.Tx, rows []capacityRow) (int, er
 }
 
 func capacityArgs(rows []capacityRow) []any {
-	sites := make(textArray, len(rows))
-	units := make(textArray, len(rows))
+	sites := make(textarray.TextArray, len(rows))
+	units := make(textarray.TextArray, len(rows))
 	mw := make(floatArray, len(rows))
 	for i, row := range rows {
 		sites[i] = row.SiteName

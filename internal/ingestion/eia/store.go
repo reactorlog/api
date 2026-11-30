@@ -9,6 +9,8 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
+
+	"github.com/reactorlog/api/internal/ingestion/textarray"
 )
 
 //go:embed sql/advisory_lock.sql
@@ -213,12 +215,12 @@ func writeEnrichment(ctx context.Context, tx *sql.Tx, matched []MatchedPlant) (i
 }
 
 func enrichArgs(matched []MatchedPlant) []any {
-	site := make(textArray, len(matched))
-	code := make(textArray, len(matched))
-	address := make(textArray, len(matched))
-	city := make(textArray, len(matched))
-	state := make(textArray, len(matched))
-	zip := make(textArray, len(matched))
+	site := make(textarray.TextArray, len(matched))
+	code := make(textarray.TextArray, len(matched))
+	address := make(textarray.TextArray, len(matched))
+	city := make(textarray.TextArray, len(matched))
+	state := make(textarray.TextArray, len(matched))
+	zip := make(textarray.TextArray, len(matched))
 	lat := make(floatArray, len(matched))
 	lon := make(floatArray, len(matched))
 	for i, m := range matched {
@@ -232,25 +234,6 @@ func enrichArgs(matched []MatchedPlant) []any {
 		lon[i] = m.Plant.Longitude
 	}
 	return []any{site, code, address, city, state, zip, lat, lon}
-}
-
-type textArray []string
-
-func (a textArray) Value() (driver.Value, error) {
-	return formatTextArray(a), nil
-}
-
-func formatTextArray(a []string) string {
-	var b strings.Builder
-	b.WriteByte('{')
-	for i, value := range a {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		writeQuoted(&b, value)
-	}
-	b.WriteByte('}')
-	return b.String()
 }
 
 type floatArray []float64
@@ -270,19 +253,4 @@ func formatFloatArray(a []float64) string {
 	}
 	b.WriteByte('}')
 	return b.String()
-}
-
-func writeQuoted(b *strings.Builder, value string) {
-	b.WriteByte('"')
-	for _, r := range value {
-		writeQuotedRune(b, r)
-	}
-	b.WriteByte('"')
-}
-
-func writeQuotedRune(b *strings.Builder, r rune) {
-	if r == '\\' || r == '"' {
-		b.WriteByte('\\')
-	}
-	b.WriteRune(r)
 }

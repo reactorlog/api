@@ -2,58 +2,28 @@ package api_test
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"testing"
-	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/jackc/pgx/v5/stdlib"
+
 	"github.com/reactorlog/api/internal/api"
-	"github.com/reactorlog/api/migrations"
+	"github.com/reactorlog/api/internal/dbtest"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
+	isolated := dbtest.Open(t, "api_read_test")
 	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL is not set")
-	}
 	ctx := context.Background()
-	config, err := pgx.ParseConfig(url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	admin := sql.OpenDB(stdlib.GetConnector(*config))
-	schema := fmt.Sprintf("api_read_test_%d", time.Now().UnixNano())
-	if _, err := admin.ExecContext(ctx, "create schema "+schema); err != nil {
-		admin.Close()
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if _, err := admin.ExecContext(context.Background(), "drop schema "+schema+" cascade"); err != nil {
-			t.Error(err)
-		}
-		admin.Close()
-	})
-
-	config.RuntimeParams["search_path"] = schema
-	db := sql.OpenDB(stdlib.GetConnector(*config))
-	t.Cleanup(func() { db.Close() })
-	if _, err := migrations.Run(ctx, db, migrations.All); err != nil {
-		t.Fatal(err)
-	}
-
 	poolConfig, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		t.Fatal(err)
 	}
-	poolConfig.ConnConfig.RuntimeParams["search_path"] = schema
+	poolConfig.ConnConfig.RuntimeParams["search_path"] = isolated.Schema
 	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
 		t.Fatal(err)

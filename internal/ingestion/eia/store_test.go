@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
+
+	"github.com/reactorlog/api/internal/ingestion/textarray"
 )
 
 func samplePlant(code, name, site string) Plant {
@@ -74,14 +76,7 @@ func TestImportFetchError(t *testing.T) {
 	}
 }
 
-func TestTextAndFloatArrays(t *testing.T) {
-	got, err := textArray{`say "hi"`, `a\b`}.Value()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got != `{"say \"hi\"","a\\b"}` {
-		t.Fatalf("%v", got)
-	}
+func TestFloatArrayValue(t *testing.T) {
 	f, err := floatArray{1.5, -2}.Value()
 	if err != nil {
 		t.Fatal(err)
@@ -149,7 +144,7 @@ func TestStoreMultiMismatchKeepsOtherPlant(t *testing.T) {
 	)
 	mock.ExpectBegin()
 	mock.ExpectExec(advisoryLockSQL).WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectQuery(reactorsForSitesSQL).WithArgs(textArray{"Diablo Canyon", "Vogtle"}).WillReturnRows(
+	mock.ExpectQuery(reactorsForSitesSQL).WithArgs(textarray.TextArray{"Diablo Canyon", "Vogtle"}).WillReturnRows(
 		sqlmock.NewRows([]string{"name", "unit_number"}).
 			AddRow("Diablo Canyon", "1").
 			AddRow("Vogtle", "1").
@@ -218,7 +213,7 @@ func expectCapacityImport(mock sqlmock.Sqlmock, plant Plant, unit string, mw flo
 	mock.ExpectQuery(`select name from sites order by name`).WillReturnRows(sqlmock.NewRows([]string{"name"}).AddRow(plant.Name))
 	mock.ExpectBegin()
 	mock.ExpectExec(advisoryLockSQL).WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectQuery(reactorsForSitesSQL).WithArgs(textArray{plant.Name}).WillReturnRows(
+	mock.ExpectQuery(reactorsForSitesSQL).WithArgs(textarray.TextArray{plant.Name}).WillReturnRows(
 		sqlmock.NewRows([]string{"name", "unit_number"}).AddRow(plant.Name, unit),
 	)
 	args := enrichArgs([]MatchedPlant{{SiteName: plant.Name, Plant: plant, Method: MatchExact}})
