@@ -155,6 +155,55 @@ func TestPlantsFromTablesMissingGeneratorID(t *testing.T) {
 	}
 }
 
+func TestPlantsFromTablesTruncatedPlantCell(t *testing.T) {
+	plantRows := [][]string{
+		{"Plant Code", "Plant Name", "Latitude", "Longitude", "Street Address", "City", "State", "Zip"},
+		{"6099", "Diablo Canyon", "35.2", "-120.8", "Avila Rd", "Avila Beach", "CA"},
+	}
+	genRows := [][]string{
+		{"Plant Code", "Generator ID", "Energy Source 1", "Nameplate Capacity (MW)"},
+		{"6099", "1", "NUC", "1138"},
+	}
+	plants, _, err := plantsFromTables(plantRows, genRows)
+	if err == nil {
+		t.Fatalf("truncated plant row stored blanks: %+v", plants)
+	}
+}
+
+func TestPlantsFromTablesTruncatedFuelCell(t *testing.T) {
+	plantRows := [][]string{
+		{"Plant Code", "Plant Name", "Street Address", "City", "State", "Zip", "Latitude", "Longitude"},
+		{"6099", "Diablo Canyon", "Avila Rd", "Avila Beach", "CA", "93424", "35.2", "-120.8"},
+	}
+	genRows := [][]string{
+		{"Plant Code", "Generator ID", "Nameplate Capacity (MW)", "Energy Source 1"},
+		{"6099", "1", "1138", "NUC"},
+		{"649", "1", "1100"},
+	}
+	plants, generators, err := plantsFromTables(plantRows, genRows)
+	if err == nil {
+		t.Fatalf("truncated fuel cell was skipped: plants=%+v generators=%+v", plants, generators)
+	}
+}
+
+func TestPlantsFromTablesEmptyOptionalCell(t *testing.T) {
+	plantRows := [][]string{
+		{"Plant Code", "Plant Name", "Street Address", "City", "State", "Zip", "Latitude", "Longitude"},
+		{"6099", "Diablo Canyon", "Avila Rd", "", "CA", "93424", "35.2", "-120.8"},
+	}
+	genRows := [][]string{
+		{"Plant Code", "Generator ID", "Energy Source 1", "Nameplate Capacity (MW)"},
+		{"6099", "1", "NUC", "1138"},
+	}
+	plants, _, err := plantsFromTables(plantRows, genRows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plants) != 1 || plants[0].City != "" || plants[0].AddressLine1 != "Avila Rd" || plants[0].State != "CA" {
+		t.Fatalf("%+v", plants)
+	}
+}
+
 func TestNuclearGeneratorsNameplateThousandsComma(t *testing.T) {
 	genRows := [][]string{
 		{"Plant Code", "Generator ID", "Energy Source 1", "Nameplate Capacity (MW)"},
