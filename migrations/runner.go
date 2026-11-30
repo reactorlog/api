@@ -76,9 +76,6 @@ func validateMigrationEntry(i int, migration Migration) error {
 	if migration.Up == "" {
 		return fmt.Errorf("migration %d: up sql is required", i)
 	}
-	if migration.Down == "" {
-		return fmt.Errorf("migration %d: down sql is required", i)
-	}
 	return nil
 }
 

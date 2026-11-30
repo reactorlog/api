@@ -55,11 +55,6 @@ func TestValidateMigrationEntry(t *testing.T) {
 			migration: Migration{Version: 1, Name: "n", Down: createSitesAndReactorsDown},
 			want:      "migration 2: up sql is required",
 		},
-		{
-			name:      "missing down",
-			migration: Migration{Version: 1, Name: "n", Up: createSitesAndReactorsUp},
-			want:      "migration 2: down sql is required",
-		},
 	}
 
 	for _, tc := range cases {
@@ -73,6 +68,13 @@ func TestValidateMigrationEntry(t *testing.T) {
 
 	t.Run("valid", func(t *testing.T) {
 		if err := validateMigrationEntry(0, validMigration(1, "create_sites")); err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("empty down", func(t *testing.T) {
+		migration := Migration{Version: 1, Name: "n", Up: createSitesAndReactorsUp}
+		if err := validateMigrationEntry(0, migration); err != nil {
 			t.Fatal(err)
 		}
 	})

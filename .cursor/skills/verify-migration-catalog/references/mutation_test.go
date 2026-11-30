@@ -17,14 +17,14 @@ func TestVerificationMigrationDirection(t *testing.T) {
 	mock.ExpectQuery(appliedVersionsSQL).
 		WillReturnRows(sqlmock.NewRows([]string{"version"}).AddRow(2))
 	mock.ExpectBegin()
-	expectScript(mock, createSitesUp)
+	expectScript(mock, createSitesAndReactorsUp)
 	mock.ExpectExec(recordMigrationSQL).
 		WithArgs(1, "one").
 		WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectCommit()
 
-	first := Migration{Version: 1, Name: "one", Up: createSitesUp, Down: createSitesDown}
-	second := Migration{Version: 2, Name: "two", Up: createReactorsUp, Down: createReactorsDown}
+	first := Migration{Version: 1, Name: "one", Up: createSitesAndReactorsUp, Down: createSitesAndReactorsDown}
+	second := Migration{Version: 2, Name: "two", Up: createSitesAndReactorsUp, Down: createSitesAndReactorsDown}
 	results, err := Run(context.Background(), db, []Migration{first, second})
 	if err != nil {
 		t.Fatal(err)
