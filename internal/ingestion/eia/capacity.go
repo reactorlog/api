@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log/slog"
 	"sort"
 	"strings"
 )
@@ -47,18 +48,57 @@ func rowsForMatch(matched MatchedPlant, units []reactorUnit, gens []Generator) (
 	if err != nil {
 		return nil, err
 	}
-	unitSet, err := unitSet(matched.SiteName, units)
+	ids, err := unitSet(matched.SiteName, units)
 	if err != nil {
 		return nil, err
 	}
-	if err := requireSameIDs(matched, unitSet, byID); err != nil {
-		return nil, err
+	rows, ok := alignCapacity(matched.SiteName, ids, byID)
+	if ok {
+		return rows, nil
 	}
-	rows := make([]capacityRow, 0, len(byID))
-	for id, mw := range byID {
-		rows = append(rows, capacityRow{SiteName: matched.SiteName, UnitNumber: id, CapacityMW: mw})
+	slog.Warn(
+		"eia capacity skipped",
+		"site", matched.SiteName,
+		"plant", matched.Plant.Code,
+		"units", strings.Join(keysOfSet(ids), ", "),
+		"generators", strings.Join(keysOfMW(byID), ", "),
+	)
+	return nil, nil
+}
+
+func alignCapacity(site string, units map[string]struct{}, gens map[string]float64) ([]capacityRow, bool) {
+	if sameKeys(units, gens) {
+		return rowsForIDs(site, gens), true
 	}
-	return rows, nil
+	if len(units) == 1 && len(gens) == 1 {
+		unit, mw := solePair(units, gens)
+		return []capacityRow{{
+			SiteName:   site,
+			UnitNumber: unit,
+			CapacityMW: mw,
+		}}, true
+	}
+	return nil, false
+}
+
+func rowsForIDs(site string, gens map[string]float64) []capacityRow {
+	rows := make([]capacityRow, 0, len(gens))
+	for id, mw := range gens {
+		rows = append(rows, capacityRow{SiteName: site, UnitNumber: id, CapacityMW: mw})
+	}
+	return rows
+}
+
+func solePair(units map[string]struct{}, gens map[string]float64) (string, float64) {
+	var unit string
+	var mw float64
+	for id := range units {
+		unit = id
+	}
+	for _, value := range gens {
+		mw = value
+	}
+	return unit, mw
 }
 
 func nameplates(code string, gens []Generator) (map[string]float64, error) {
@@ -81,19 +121,6 @@ func unitSet(site string, units []reactorUnit) (map[string]struct{}, error) {
 		out[unit.UnitNumber] = struct{}{}
 	}
 	return out, nil
-}
-
-func requireSameIDs(matched MatchedPlant, units map[string]struct{}, gens map[string]float64) error {
-	if sameKeys(units, gens) {
-		return nil
-	}
-	return fmt.Errorf(
-		"site %s plant %s: reactor units [%s] != generator ids [%s]",
-		matched.SiteName,
-		matched.Plant.Code,
-		strings.Join(keysOfSet(units), ", "),
-		strings.Join(keysOfMW(gens), ", "),
-	)
 }
 
 func sameKeys(units map[string]struct{}, gens map[string]float64) bool {
