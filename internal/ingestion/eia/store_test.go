@@ -50,6 +50,25 @@ func TestStoreUnmatchedSite(t *testing.T) {
 	}
 }
 
+func TestStoreListReactorsError(t *testing.T) {
+	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	plant := samplePlant("6099", "Diablo Canyon", "Diablo Canyon")
+	mock.ExpectQuery(`select name from sites order by name`).WillReturnRows(
+		sqlmock.NewRows([]string{"name"}).AddRow(plant.Name),
+	)
+	mock.ExpectBegin()
+	mock.ExpectExec(advisoryLockSQL).WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectQuery(reactorsForSitesSQL).WithArgs(textArray{plant.Name}).WillReturnError(fmt.Errorf("list failed"))
+	_, err = store(context.Background(), db, []Plant{plant}, diabloGenerators(1138.5))
+	if err == nil || !strings.Contains(err.Error(), "list reactors for capacity") {
+		t.Fatal(err)
+	}
+}
+
 func TestStoreBeginError(t *testing.T) {
 	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual))
 	if err != nil {
@@ -160,7 +179,7 @@ func TestStoreMultiMismatchKeepsOtherPlant(t *testing.T) {
 		{SiteName: vogtle.Name, Plant: vogtle, Method: MatchExact},
 	}
 	args := enrichArgs(matched)
-	mock.ExpectExec(enrichSQL).WithArgs(args[0], args[1], args[2], args[3], args[4], args[5], args[6], args[7]).
+	mock.ExpectExec(enrichSQL).WithArgs(args[0], args[1], args[2], args[3], args[4], args[5], args[6]).
 		WillReturnResult(sqlmock.NewResult(0, 2))
 	capArgs := capacityArgs([]capacityRow{{SiteName: "Diablo Canyon", UnitNumber: "1", CapacityMW: 1138.5}})
 	mock.ExpectExec(capacitySQL).WithArgs(capArgs[0], capArgs[1], capArgs[2]).WillReturnResult(sqlmock.NewResult(0, 1))
