@@ -28,6 +28,8 @@ The fingerprints in `references/coverage.json` identify the reviewed `cmd/reacto
 
 Reviewed again at `82fd088` on 2026-11-29. `loadDotEnv` loads `.env`, then `.env.local`. A missing file still continues. Any other load error still returns before `run`, and `exitCode` still returns 1. Added commands still return their errors through `run`. The exit model is unchanged and the fingerprint now matches that file.
 
+Reviewed again on 2026-12-20. `run` still returns `runCommand` errors unchanged. `runCommand` still dispatches `server` and `migrate` directly and sends the remaining commands through `runNamedCommand`, which returns the same ingest, storage-check, and unknown-command errors. `exitCode` still returns 1 when `run` fails. The exit model is unchanged and the fingerprint now matches that file.
+
 ## maintain
 
 When source fingerprints differ, inspect the actual diff, remap every affected transition, guard, and atomic boundary, then update the model and fingerprint. Never refresh fingerprints merely to obtain a pass. Advance the sync commit only after confirming correspondence at the new commit. Preserve failures in intended properties and report their shortest available trace. Distinguish implementation counterexamples from incorrect abstraction assumptions. Use `/maintain-formal-verification-skill` after changes that skipped this review.
