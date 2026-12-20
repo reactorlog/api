@@ -80,3 +80,32 @@ func TestPublicWithoutStatic404(t *testing.T) {
 		t.Fatalf("status = %d", rec.Code)
 	}
 }
+
+func TestPublicRejectsUnsafeStaticMethod(t *testing.T) {
+	static := fstest.MapFS{
+		"index.html": &fstest.MapFile{Data: []byte("spa")},
+	}
+	pub := api.Public{API: api.NewMux(&fakeStore{}), Static: static}
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/app.js", nil)
+	pub.ServeHTTP(rec, req)
+	if rec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("status = %d", rec.Code)
+	}
+}
+
+func TestPublicServesDirectoryIndex(t *testing.T) {
+	static := fstest.MapFS{
+		"index.html": &fstest.MapFile{Data: []byte("spa")},
+	}
+	pub := api.Public{API: api.NewMux(&fakeStore{}), Static: static}
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/docs/", nil)
+	pub.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	if rec.Body.String() != "spa" {
+		t.Fatalf("body = %q", rec.Body.String())
+	}
+}

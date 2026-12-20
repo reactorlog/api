@@ -51,6 +51,13 @@ func runCommand(ctx context.Context, args []string) error {
 		return runServer(ctx)
 	case "migrate":
 		return runMigrations(ctx)
+	default:
+		return runNamedCommand(ctx, args)
+	}
+}
+
+func runNamedCommand(ctx context.Context, args []string) error {
+	switch args[0] {
 	case "ingest-nrc":
 		return runIngestArgs(ctx, args)
 	case "ingest-eia-plants":

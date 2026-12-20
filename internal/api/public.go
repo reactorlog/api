@@ -17,19 +17,12 @@ type Public struct {
 
 func (s Public) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
-	if path == "/api" || strings.HasPrefix(path, "/api/") {
-		r2 := r.Clone(r.Context())
-		r2.URL.Path = strings.TrimPrefix(path, "/api")
-		if r2.URL.Path == "" {
-			r2.URL.Path = "/"
-		}
-		s.API.ServeHTTP(w, r2)
+	if isAPIPath(path) {
+		s.serveAPI(w, r)
 		return
 	}
-	if path == "/live" && r.Method == http.MethodGet {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("ok\n"))
+	if isLiveRequest(r) {
+		writeLive(w)
 		return
 	}
 	if s.Static == nil {
@@ -39,15 +32,35 @@ func (s Public) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	serveSPA(w, r, s.Static)
 }
 
+func isAPIPath(path string) bool {
+	return path == "/api" || strings.HasPrefix(path, "/api/")
+}
+
+func (s Public) serveAPI(w http.ResponseWriter, r *http.Request) {
+	r2 := r.Clone(r.Context())
+	r2.URL.Path = strings.TrimPrefix(r.URL.Path, "/api")
+	if r2.URL.Path == "" {
+		r2.URL.Path = "/"
+	}
+	s.API.ServeHTTP(w, r2)
+}
+
+func isLiveRequest(r *http.Request) bool {
+	return r.URL.Path == "/live" && r.Method == http.MethodGet
+}
+
+func writeLive(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte("ok\n"))
+}
+
 func serveSPA(w http.ResponseWriter, r *http.Request, root fs.FS) {
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+	if !isSafeStaticMethod(r.Method) {
 		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
 		return
 	}
-	name := strings.TrimPrefix(r.URL.Path, "/")
-	if name == "" || strings.HasSuffix(name, "/") {
-		name = "index.html"
-	}
+	name := staticName(r.URL.Path)
 	if serveFile(w, r, root, name) {
 		return
 	}
@@ -55,25 +68,50 @@ func serveSPA(w http.ResponseWriter, r *http.Request, root fs.FS) {
 	_ = serveFile(w, r, root, "index.html")
 }
 
+func isSafeStaticMethod(method string) bool {
+	return method == http.MethodGet || method == http.MethodHead
+}
+
+func staticName(path string) string {
+	name := strings.TrimPrefix(path, "/")
+	if name == "" || strings.HasSuffix(name, "/") {
+		return "index.html"
+	}
+	return name
+}
+
 func serveFile(w http.ResponseWriter, r *http.Request, root fs.FS, name string) bool {
-	f, err := root.Open(name)
-	if err != nil {
+	f, info, ok := openStaticFile(root, name)
+	if !ok {
 		return false
 	}
 	defer f.Close()
+	serveOpenedFile(w, r, f, info)
+	return true
+}
+
+func openStaticFile(root fs.FS, name string) (fs.File, fs.FileInfo, bool) {
+	f, err := root.Open(name)
+	if err != nil {
+		return nil, nil, false
+	}
 	info, err := f.Stat()
 	if err != nil || info.IsDir() {
-		return false
+		_ = f.Close()
+		return nil, nil, false
 	}
+	return f, info, true
+}
+
+func serveOpenedFile(w http.ResponseWriter, r *http.Request, f fs.File, info fs.FileInfo) {
 	rs, ok := f.(io.ReadSeeker)
 	if !ok {
 		data, err := io.ReadAll(f)
 		if err != nil {
-			return false
+			return
 		}
 		http.ServeContent(w, r, info.Name(), info.ModTime(), bytes.NewReader(data))
-		return true
+		return
 	}
 	http.ServeContent(w, r, info.Name(), info.ModTime(), rs)
-	return true
 }

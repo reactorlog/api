@@ -13,7 +13,9 @@ import (
 
 func TestFetchURL(t *testing.T) {
 	body := miniZip(t)
+	var userAgent string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		userAgent = r.Header.Get("User-Agent")
 		w.Write(body)
 	}))
 	defer server.Close()
@@ -21,6 +23,9 @@ func TestFetchURL(t *testing.T) {
 	plants, generators, err := fetchURL(context.Background(), server.URL)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if userAgent != "Go-http-client/1.1" {
+		t.Fatalf("User-Agent = %q, want Go-http-client/1.1", userAgent)
 	}
 	if len(plants) != 1 || len(generators["1"]) != 1 || generators["1"][0].ID != "1" {
 		t.Fatalf("plants=%+v generators=%+v", plants, generators)
