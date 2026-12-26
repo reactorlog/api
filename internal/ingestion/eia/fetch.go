@@ -31,7 +31,6 @@ func downloadZip(ctx context.Context, zipURL string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "Reactorlog/1.0 (EIA-860 plant ingestion)")
 	client := &http.Client{Timeout: 120 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {

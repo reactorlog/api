@@ -37,6 +37,13 @@ func ConfigFromEnv() (Config, error) {
 	if cfg.Bucket == "" {
 		cfg.Bucket = "excel"
 	}
+	if missing := missingStorageEnv(cfg); len(missing) > 0 {
+		return Config{}, fmt.Errorf("object storage env required: %s", strings.Join(missing, ", "))
+	}
+	return cfg, nil
+}
+
+func missingStorageEnv(cfg Config) []string {
 	var missing []string
 	if cfg.AccessKeyID == "" {
 		missing = append(missing, "AWS_ACCESS_KEY_ID")
@@ -50,10 +57,7 @@ func ConfigFromEnv() (Config, error) {
 	if cfg.Region == "" {
 		missing = append(missing, "AWS_REGION")
 	}
-	if len(missing) > 0 {
-		return Config{}, fmt.Errorf("object storage env required: %s", strings.Join(missing, ", "))
-	}
-	return cfg, nil
+	return missing
 }
 
 // Client is a path-style S3 client aimed at a Neon Object Storage endpoint.

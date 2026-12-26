@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -140,6 +141,11 @@ func TestRun(t *testing.T) {
 	if err == nil || err.Error() != "DATABASE_URL is required" {
 		t.Fatalf("error = %v", err)
 	}
+
+	err = run(context.Background(), []string{"storage-check", "unexpected"})
+	if err == nil || err.Error() != "usage: reactorlog storage-check" {
+		t.Fatalf("error = %v", err)
+	}
 }
 
 func TestRunEIAPlantIngestionRequiresDatabaseURL(t *testing.T) {
@@ -187,6 +193,92 @@ func TestRunServer(t *testing.T) {
 		err := runServer(ctx)
 		if err == nil {
 			t.Fatal("expected connect error")
+		}
+	})
+}
+
+func TestPublicHandler(t *testing.T) {
+	apiMux := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	t.Run("api only", func(t *testing.T) {
+		t.Setenv("STATIC_DIR", "")
+		handler, err := publicHandler(apiMux)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("status = %d", rec.Code)
+		}
+	})
+
+	t.Run("static spa", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("spa"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("STATIC_DIR", dir)
+		handler, err := publicHandler(apiMux)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+		if rec.Code != http.StatusOK || rec.Body.String() != "spa" {
+			t.Fatalf("status = %d body=%q", rec.Code, rec.Body.String())
+		}
+	})
+}
+
+func TestRunStorageCheck(t *testing.T) {
+	t.Run("missing env", func(t *testing.T) {
+		t.Setenv("AWS_ACCESS_KEY_ID", "")
+		t.Setenv("AWS_SECRET_ACCESS_KEY", "")
+		t.Setenv("AWS_ENDPOINT_URL_S3", "")
+		t.Setenv("AWS_REGION", "")
+		err := run(context.Background(), []string{"storage-check"})
+		if err == nil || !strings.Contains(err.Error(), "object storage env required") {
+			t.Fatalf("error = %v", err)
+		}
+	})
+
+	t.Run("round trip", func(t *testing.T) {
+		var stored []byte
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.Method {
+			case http.MethodPut:
+				body, err := io.ReadAll(r.Body)
+				if err != nil {
+					t.Errorf("read put body: %v", err)
+					w.WriteHeader(http.StatusInternalServerError)
+					return
+				}
+				stored = body
+				w.WriteHeader(http.StatusOK)
+			case http.MethodGet:
+				_, _ = w.Write(stored)
+			default:
+				w.WriteHeader(http.StatusMethodNotAllowed)
+			}
+		}))
+		defer server.Close()
+
+		t.Setenv("AWS_ACCESS_KEY_ID", "id")
+		t.Setenv("AWS_SECRET_ACCESS_KEY", "secret")
+		t.Setenv("AWS_ENDPOINT_URL_S3", server.URL)
+		t.Setenv("AWS_REGION", "us-east-1")
+		t.Setenv("STORAGE_BUCKET", "excel")
+
+		out := capture(t, &os.Stdout, func() {
+			if err := run(context.Background(), []string{"storage-check"}); err != nil {
+				t.Errorf("storage-check: %v", err)
+			}
+		})
+		if !strings.Contains(out, "storage-check ok") {
+			t.Fatalf("output = %q", out)
 		}
 	})
 }
